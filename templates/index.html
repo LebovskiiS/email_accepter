@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Получить конфиг WireGuard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background-color: #121212;
+      color: #ffffff;
+    }
+    .btn-primary {
+      background-color: #0d6efd;
+      border-color: #0d6efd;
+    }
+    .btn-primary:hover {
+      background-color: #0b5ed7;
+    }
+    .timer {
+      font-size: 1.5rem;
+      margin-top: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container d-flex flex-column justify-content-center align-items-center vh-100">
+    <h1 class="mb-4">Запрос конфига WireGuard</h1>
+    <form id="certForm" class="w-100" style="max-width: 400px;">
+      <div class="mb-3">
+        <label for="email" class="form-label">Введите вашу почту</label>
+        <input type="email" class="form-control" id="email" required placeholder="you@example.com">
+      </div>
+      <button type="submit" class="btn btn-primary w-100">Получить конфиг</button>
+    </form>
+    <div id="timerBlock" class="timer text-info mt-3 d-none">Подождите: <span id="timer">10</span> сек...</div>
+    <a id="downloadLink" href="/download" class="btn btn-outline-info mt-4 d-none">⬇ Скачать ваш конфиг</a>
+  </div>
+
+  <script>
+    const form = document.getElementById('certForm');
+    const timerBlock = document.getElementById('timerBlock');
+    const timerSpan = document.getElementById('timer');
+    const downloadLink = document.getElementById('downloadLink');
+
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const email = document.getElementById('email').value;
+
+      // Send email to backend
+      fetch('/email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email: email }),
+      })
+      .then(response => response.json())
+      .then(data => {
+        console.log('Success:', data);
+
+        // Show timer
+        form.classList.add('d-none');
+        timerBlock.classList.remove('d-none');
+
+        let timeLeft = 10;
+        timerSpan.textContent = timeLeft;
+
+        const interval = setInterval(() => {
+          timeLeft--;
+          timerSpan.textContent = timeLeft;
+          if (timeLeft <= 0) {
+            clearInterval(interval);
+            timerBlock.classList.add('d-none');
+
+            // If we have a token, add it to the download link
+            if (data.token) {
+              downloadLink.href = `/download?token=${data.token}`;
+            }
+
+            downloadLink.classList.remove('d-none');
+          }
+        }, 1000);
+      })
+      .catch((error) => {
+        console.error('Error:', error);
+        alert('An error occurred. Please try again.');
+      });
+    });
+  </script>
+</body>
+</html>
